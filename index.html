@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>알록달록 무지개 룰렛 - 팀 짜기 놀이</title>
+  <!-- 구글 주아 폰트 (귀여운 유치원 테마 한글 폰트) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+  
+  <!-- Canvas Confetti (꽃가루 효과) -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root {
+      --primary-color: #ff6b81;
+      --background-color: #f7f9fc;
+      --card-bg: #ffffff;
+      --text-color: #4a4a4a;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+      --border-radius: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Jua', sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #e0f2fe 0%, #fae8ff 100%);
+      color: var(--text-color);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+      position: relative;
+    }
+
+    h1 {
+      font-size: 3rem;
+      color: #ff4757;
+      text-shadow: 3px 3px 0px #fff, 6px 6px 0px rgba(255, 107, 129, 0.2);
+      letter-spacing: 2px;
+      margin-bottom: 10px;
+      animation: bounce 2s infinite ease-in-out;
+    }
+
+    p.subtitle {
+      font-size: 1.2rem;
+      color: #747d8c;
+      background: white;
+      padding: 6px 20px;
+      border-radius: 50px;
+      display: inline-block;
+      box-shadow: var(--shadow);
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-8px) scale(1.02); }
+    }
+
+    /* 전체 레이아웃 구도 */
+    .main-container {
+      display: flex;
+      flex-direction: row;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 40px;
+      width: 100%;
+      max-width: 1200px;
+      margin-top: 10px;
+    }
+
+    /* 왼쪽: 룰렛 섹션 */
+    .roulette-section {
+      flex: 1.2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: var(--card-bg);
+      padding: 30px;
+      border-radius: var(--border-radius);
+      box-shadow: var(--shadow);
+      border: 8px solid #fff;
+      position: relative;
+    }
+
+    /* 룰렛 감싸는 컨테이너 */
+    .roulette-container {
+      position: relative;
+      width: 450px;
+      height: 450px;
+      margin: 20px 0;
+      border-radius: 50%;
+      background: white;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
+      padding: 10px;
+    }
+
+    /* 룰렛 캔버스 */
+    #roulette-canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      display: block;
+      transition: transform 6s cubic-bezier(0.08, 0.8, 0.15, 1);
+    }
+
+    /* 룰렛 포인터 (바늘) */
+    .pointer-container {
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      width: 50px;
+      height: 60px;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.15));
+    }
+
+    .pointer {
+      width: 0;
+      height: 0;
+      border-left: 25px solid transparent;
+      border-right: 25px solid transparent;
+      border-top: 45px solid #ff4757;
+      position: relative;
+    }
+
+    .pointer::after {
+      content: '';
+      position: absolute;
+      top: -55px;
+      left: -10px;
+      width: 20px;
+      height: 20px;
+      background: #ffffff;
+      border-radius: 50%;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    .pointer.wobble {
+      animation: pointer-wobble 0.2s ease-in-out;
+    }
+
+    @keyframes pointer-wobble {
+      0% { transform: rotate(0deg); }
+      25% { transform: rotate(-15deg); }
+      75% { transform: rotate(15deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    /* 중앙 데코레이션 캡 */
+    .center-cap {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 70px;
+      height: 70px;
+      background: radial-gradient(circle, #fff 0%, #f1f2f6 100%);
+      border-radius: 50%;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      border: 4px solid #ff4757;
+      z-index: 5;
+      user-select: none;
+    }
+
+    /* 조작 컨트롤 영역 */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+      width: 100%;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 15px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .btn {
+      padding: 14px 28px;
+      font-size: 1.5rem;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+      transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      user-select: none;
+    }
+
+    .btn:active {
+      transform: scale(0.95);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    }
+
+    .btn-spin {
+      background: linear-gradient(135deg, #ff4757 0%, #ff6b81 100%);
+      color: white;
+      font-size: 1.8rem;
+      padding: 16px 40px;
+      flex: 1.5;
+    }
+
+    .btn-spin:hover:not(:disabled) {
+      transform: translateY(-4px) scale(1.05);
+      box-shadow: 0 10px 25px rgba(255, 71, 87, 0.4);
+    }
+
+    .btn-spin:disabled {
+      background: #ced6e0;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .btn-reset {
+      background: linear-gradient(135deg, #2ed573 0%, #7bed9f 100%);
+      color: white;
+      flex: 0.8;
+    }
+
+    .btn-reset:hover {
+      transform: translateY(-4px) scale(1.05);
+      box-shadow: 0 10px 25px rgba(46, 213, 115, 0.4);
+    }
+
+    /* 소리 조절 & 팀 개수 조절 */
+    .config-panel {
+      display: flex;
+      width: 100%;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 15px;
+      background: #f1f2f6;
+      border-radius: 50px;
+      margin-top: 10px;
+    }
+
+    .team-select-container {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .team-select-container label {
+      font-size: 1.1rem;
+      color: #57606f;
+    }
+
+    .team-btn-group {
+      display: flex;
+      gap: 5px;
+    }
+
+    .team-btn {
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+      border: 2px solid #ced6e0;
+      background: white;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .team-btn.active {
+      background: #ff4757;
+      color: white;
+      border-color: #ff4757;
+      box-shadow: 0 3px 8px rgba(255, 71, 87, 0.3);
+    }
+
+    .sound-toggle {
+      background: white;
+      border: 2px solid #ced6e0;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      transition: all 0.2s;
+    }
+
+    .sound-toggle.muted {
+      background: #ffebeb;
+      border-color: #ff6b81;
+    }
+
+    /* 오른쪽: 팀 구성 보드 */
+    .team-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      background: var(--card-bg);
+      padding: 30px;
+      border-radius: var(--border-radius);
+      box-shadow: var(--shadow);
+      border: 8px solid #fff;
+      min-height: 590px;
+      max-height: 700px;
+      overflow-y: auto;
+    }
+
+    .team-section-title {
+      font-size: 1.8rem;
+      color: #2f3542;
+      text-align: center;
+      border-bottom: 3px dashed #f1f2f6;
+      padding-bottom: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .teams-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+    }
+
+    /* 모바일 반응형 시 1열 */
+    @media (max-width: 768px) {
+      .main-container {
+        flex-direction: column;
+        align-items: center;
+      }
+      .roulette-section {
+        width: 100%;
+      }
+      .team-section {
+        width: 100%;
+        min-height: auto;
+      }
+      .roulette-container {
+        width: 320px;
+        height: 320px;
+      }
+      .teams-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .team-card {
+      background: #f8fafd;
+      border: 3px solid #e2ebf6;
+      border-radius: 18px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .team-card.highlight {
+      border-color: #ff6b81;
+      background: #fff5f6;
+      transform: scale(1.03);
+      box-shadow: 0 5px 15px rgba(255,107,129,0.15);
+    }
+
+    .team-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.3rem;
+      font-weight: bold;
+    }
+
+    .team-icon {
+      font-size: 1.6rem;
+    }
+
+    .team-card-title {
+      flex-grow: 1;
+    }
+
+    .team-count {
+      background: #fff;
+      border: 2px solid #e2ebf6;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      color: #747d8c;
+    }
+
+    .team-card.highlight .team-count {
+      border-color: #ff6b81;
+      color: #ff6b81;
+      background: white;
+    }
+
+    .team-member-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 40px;
+      align-content: flex-start;
+    }
+
+    /* 번호 표시 동글이 칩 */
+    .member-chip {
+      background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+      color: white;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      box-shadow: 0 3px 6px rgba(9, 132, 227, 0.2);
+      animation: chip-pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+      border: 2px solid white;
+    }
+
+    @keyframes chip-pop {
+      0% { transform: scale(0); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* 당첨 팝업 모달 */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal-content {
+      background: white;
+      border: 8px solid #ff6b81;
+      border-radius: var(--border-radius);
+      padding: 40px;
+      text-align: center;
+      max-width: 90%;
+      width: 450px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+      transform: scale(0.7);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .modal-overlay.show .modal-content {
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    .modal-emoji {
+      font-size: 5rem;
+      margin-bottom: 15px;
+      animation: wiggle 1s infinite alternate;
+    }
+
+    @keyframes wiggle {
+      0% { transform: rotate(-10deg); }
+      100% { transform: rotate(10deg); }
+    }
+
+    .modal-title {
+      font-size: 2.2rem;
+      color: #2f3542;
+      margin-bottom: 10px;
+    }
+
+    .modal-number {
+      font-size: 5rem;
+      color: #ff4757;
+      text-shadow: 2px 2px 0 #fff, 4px 4px 0 rgba(255, 71, 87, 0.2);
+      margin: 15px 0;
+      display: inline-block;
+      padding: 0 30px;
+      border-radius: 30px;
+      background: #ffebeb;
+      border: 4px dashed #ff4757;
+    }
+
+    .modal-team-info {
+      font-size: 1.5rem;
+      color: #747d8c;
+      margin-bottom: 25px;
+    }
+
+    .modal-btn {
+      background: linear-gradient(135deg, #ff4757 0%, #ff6b81 100%);
+      color: white;
+      border: none;
+      font-size: 1.5rem;
+      padding: 12px 35px;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 5px 15px rgba(255,71,87,0.3);
+      transition: transform 0.2s;
+    }
+
+    .modal-btn:hover {
+      transform: scale(1.05);
+    }
+
+    /* 진행도 인디케이터 */
+    .progress-info {
+      margin-top: 15px;
+      font-size: 1.2rem;
+      color: #747d8c;
+      text-align: center;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .progress-bar-bg {
+      width: 150px;
+      height: 14px;
+      background: #e2ebf6;
+      border-radius: 10px;
+      overflow: hidden;
+      display: inline-block;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ff4757, #ff9f43);
+      width: 0%;
+      transition: width 0.5s;
+    }
+
+    /* 구름 둥실둥실 배경 데코 */
+    .clouds {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: -1;
+    }
+
+    .cloud {
+      position: absolute;
+      background: white;
+      border-radius: 100px;
+      opacity: 0.35;
+      animation: float 25s infinite linear;
+    }
+
+    .cloud::before, .cloud::after {
+      content: '';
+      position: absolute;
+      background: white;
+      border-radius: 50%;
+    }
+
+    .cloud-1 {
+      width: 120px;
+      height: 40px;
+      top: 10%;
+      left: -150px;
+      animation-duration: 35s;
+    }
+    .cloud-1::before { width: 50px; height: 50px; top: -25px; left: 15px; }
+    .cloud-1::after { width: 70px; height: 70px; top: -40px; left: 45px; }
+
+    .cloud-2 {
+      width: 180px;
+      height: 60px;
+      top: 25%;
+      left: -200px;
+      animation-duration: 25s;
+      animation-delay: 5s;
+    }
+    .cloud-2::before { width: 70px; height: 70px; top: -35px; left: 25px; }
+    .cloud-2::after { width: 90px; height: 90px; top: -50px; left: 65px; }
+
+    .cloud-3 {
+      width: 150px;
+      height: 50px;
+      top: 60%;
+      left: -180px;
+      animation-duration: 40s;
+      animation-delay: 12s;
+    }
+    .cloud-3::before { width: 60px; height: 60px; top: -30px; left: 20px; }
+    .cloud-3::after { width: 80px; height: 80px; top: -45px; left: 55px; }
+
+    @keyframes float {
+      0% { transform: translateX(-200px); }
+      100% { transform: translateX(calc(100vw + 200px)); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 구름 배경 -->
+  <div class="clouds">
+    <div class="cloud cloud-1"></div>
+    <div class="cloud cloud-2"></div>
+    <div class="cloud cloud-3"></div>
+  </div>
+
+  <header>
+    <h1>🎡 알록달록 룰렛 돌리기!</h1>
+    <p class="subtitle">돌려돌려~ 오늘 우리 팀은 누가 될까요? 🌈</p>
+  </header>
+
+  <div class="main-container">
+    
+    <!-- 왼쪽: 룰렛 원판과 버튼 -->
+    <div class="roulette-section">
+      <!-- 룰렛 화살표 + 원판 -->
+      <div class="roulette-container">
+        <!-- 룰렛 위에 올려져 있는 화살표 바늘 -->
+        <div class="pointer-container">
+          <div class="pointer" id="roulette-pointer"></div>
+        </div>
+        <!-- 룰렛 캔버스 -->
+        <canvas id="roulette-canvas" width="800" height="800"></canvas>
+        <!-- 룰렛 정가운데 미학적 버튼 캡 -->
+        <div class="center-cap">🎈</div>
+      </div>
+
+      <!-- 제어 및 설정 판넬 -->
+      <div class="controls">
+        <div class="button-group">
+          <button class="btn btn-spin" id="spin-button" onclick="spinWheel()">
+            <span>✨ 돌리기! ✨</span>
+          </button>
+          <button class="btn btn-reset" onclick="resetAll()">
+            <span>🔄 다시하기</span>
+          </button>
+        </div>
+
+        <!-- 옵션 설정 바 -->
+        <div class="config-panel">
+          <div class="team-select-container">
+            <span style="font-size: 1.2rem; color: #57606f; display: flex; align-items: center; gap: 8px;">
+              👥 <strong>5개 팀 구성</strong> (1번팀: 5명 / 2~5번팀: 각 4명)
+            </span>
+          </div>
+          
+          <!-- 음소거 토글 -->
+          <button class="sound-toggle" id="sound-button" onclick="toggleMute()">
+            🔊
+          </button>
+        </div>
+
+        <!-- 추첨 진행 표시줄 -->
+        <div class="progress-info">
+          <span>추첨 진행: <strong id="progress-text">0 / 21</strong></span>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progress-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 오른쪽: 팀 구성 결과판 -->
+    <div class="team-section">
+      <div class="team-section-title">
+        <span>🎨 우리 팀 나침반</span>
+      </div>
+      <div class="teams-grid" id="teams-grid">
+        <!-- 팀 카드가 동적으로 들어옵니다 -->
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 당첨 팝업 모달 -->
+  <div class="modal-overlay" id="winner-modal">
+    <div class="modal-content">
+      <div class="modal-emoji" id="winner-emoji">🥳</div>
+      <div class="modal-title">와아아! 당첨이에요!</div>
+      <div class="modal-number" id="winner-number">11</div>
+      <div class="modal-team-info" id="winner-team-info">🐻 곰돌이팀에 들어갔어요!</div>
+      <button class="modal-btn" onclick="closeModal()">다음 번호 뽑기 🌈</button>
+    </div>
+  </div>
+
+  <script>
+    // 1. 기본 설정 및 데이터 정의
+    const TOTAL_NUMBERS = 21;
+    
+    // 조작 당첨 순서 (11회차까지 지정)
+    const riggedSequence = [11, 8, 18, 20, 5, 12, 7, 19, 15, 1, 13];
+    
+    // 상태 변수
+    let drawnNumbers = new Set(); // 이미 뽑힌 번호 저장
+    let fullOrder = [];           // 전체 당첨 순서 (21개)
+    let currentSpinIndex = 0;     // 현재 몇 번째 스핀인지 (0 ~ 20)
+    let isSpinning = false;       // 회전 중 여부
+    let currentRotation = 0;      // 캔버스 현재 회전 각도 (누적값)
+    let teamCount = 5;            // 팀 개수 (5개 고정)
+    let teamAssignments = {};     // 번호 -> 팀 인덱스 매핑
+    let isMuted = false;          // 음소거 상태
+
+    // 팀 테마 (5개 팀 고정)
+    const teamThemes = [
+      { name: "1번 팀", icon: "🐻", color: "#ffeaa7" },
+      { name: "2번 팀", icon: "🐰", color: "#ffc0cb" },
+      { name: "3번 팀", icon: "🦁", color: "#ffd2df" },
+      { name: "4번 팀", icon: "🐼", color: "#dfe6e9" },
+      { name: "5번 팀", icon: "🐸", color: "#c8d6e5" }
+    ];
+
+    // 21개 번호별로 무지개색 고유 HSL 채색용 맵 정의
+    // 무지개 7색 배열을 예쁜 파스텔 톤으로 정의
+    const rainbowColors = [
+      { h: 355, s: 85, l: 68 },  // 빨강
+      { h: 25,  s: 90, l: 68 },  // 주황
+      { h: 52,  s: 85, l: 62 },  // 노랑
+      { h: 120, s: 65, l: 68 },  // 초록
+      { h: 195, s: 80, l: 68 },  // 파랑 (하늘색)
+      { h: 230, s: 75, l: 70 },  // 남색
+      { h: 280, s: 80, l: 70 }   // 보라
+    ];
+
+    const canvas = document.getElementById("roulette-canvas");
+    const ctx = canvas.getContext("2d");
+    const pointer = document.getElementById("roulette-pointer");
+
+    // 2. 오디오 신디사이저 (웹 오디오 API 활용으로 별도 파일 다운로드 불필요)
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+
+    // 째깍 틱 소리 (회전할 때 룰렛 조각이 핀을 지나가는 소리 연출)
+    function playTickSound() {
+      if (isMuted) return;
+      initAudio();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.05);
+
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.05);
+    }
+
+    // 당첨 환호 효과음 (따라란~)
+    function playWinSound() {
+      if (isMuted) return;
+      initAudio();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50]; // 도 미 솔 도 미 솔 도
+      const duration = 0.08;
+      
+      notes.forEach((freq, index) => {
+        const timeOffset = index * 0.07;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + timeOffset);
+        
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime + timeOffset);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + timeOffset + 0.3);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(audioCtx.currentTime + timeOffset);
+        osc.stop(audioCtx.currentTime + timeOffset + 0.35);
+      });
+    }
+
+    // 음소거 토글
+    function toggleMute() {
+      isMuted = !isMuted;
+      const soundBtn = document.getElementById("sound-button");
+      if (isMuted) {
+        soundBtn.textContent = "🔇";
+        soundBtn.classList.add("muted");
+      } else {
+        soundBtn.textContent = "🔊";
+        soundBtn.classList.remove("muted");
+        // 음소거 해제 시 오디오 테스트용 소리 재생
+        playTickSound();
+      }
+    }
+
+    // 3. 당첨 순서 생성
+    function generateFullOrder() {
+      // 10회차까지는 조작된 룰 적용
+      fullOrder = [...riggedSequence];
+      
+      // 나머지 11~21번째는 무작위로 추출
+      const allNumbers = Array.from({ length: TOTAL_NUMBERS }, (_, i) => i + 1);
+      const remainingNumbers = allNumbers.filter(n => !riggedSequence.includes(n));
+      
+      // 무작위 셔플 (Fisher-Yates)
+      for (let i = remainingNumbers.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [remainingNumbers[i], remainingNumbers[j]] = [remainingNumbers[j], remainingNumbers[i]];
+      }
+      
+      fullOrder = [...fullOrder, ...remainingNumbers];
+      console.log("당첨 스케줄표: ", fullOrder);
+    }
+
+    // 4. 룰렛 그리기 (Canvas 기반)
+    function drawRoulette() {
+      const size = canvas.width;
+      const center = size / 2;
+      const radius = center - 20;
+      const sliceAngle = (2 * Math.PI) / TOTAL_NUMBERS;
+
+      ctx.clearRect(0, 0, size, size);
+
+      for (let i = 0; i < TOTAL_NUMBERS; i++) {
+        // 룰렛은 1번부터 21번까지 순서대로 배치됨
+        const num = i + 1; 
+        const angle = i * sliceAngle - Math.PI / 2; // 12시 방향부터 그리기 위해 -90도(Math.PI/2)에서 출발
+        
+        // 무지개 7색 무한 반복 적용 (21개이므로 딱 3바퀴 순환)
+        const baseColor = rainbowColors[i % rainbowColors.length];
+        
+        // 이미 당첨된 번호는 어둡게 비활성화 (채도 낮추고 검은 필터 효과)
+        const isDrawn = drawnNumbers.has(num);
+        let colorString;
+        let fontColor;
+        
+        if (isDrawn) {
+          colorString = `hsl(${baseColor.h}, 12%, 40%)`; // 회색조에 가까운 어두운 색
+          fontColor = `rgba(255, 255, 255, 0.4)`;        // 글자도 반투명하게 어둡게
+        } else {
+          colorString = `hsl(${baseColor.h}, ${baseColor.s}%, ${baseColor.l}%)`; // 본래의 파스텔 무지개색
+          fontColor = "#ffffff";
+        }
+
+        // 룰렛 조각 그리기
+        ctx.beginPath();
+        ctx.moveTo(center, center);
+        ctx.arc(center, center, radius, angle, angle + sliceAngle);
+        ctx.closePath();
+        ctx.fillStyle = colorString;
+        ctx.fill();
+
+        // 룰렛 테두리 경계선
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        // 번호 텍스트 얹기
+        ctx.save();
+        ctx.translate(center, center);
+        ctx.rotate(angle + sliceAngle / 2);
+        
+        // 텍스트 정렬
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = fontColor;
+        
+        // 유치원생을 고려한 굵고 뚜렷한 글씨 크기
+        ctx.font = `bold 42px 'Jua'`;
+        
+        // 텍스트 위치 (외곽 쪽에 배치되도록 반지름 기준 85% 지점)
+        ctx.fillText(num, radius - 40, 0);
+        ctx.restore();
+      }
+
+      // 원판의 가장자리 아기자기한 동글이 장식선(도트무늬) 그리기
+      ctx.beginPath();
+      ctx.arc(center, center, radius, 0, 2 * Math.PI);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 10;
+      ctx.stroke();
+
+      // 바깥 원형 테두리 도트 장식
+      const dotCount = TOTAL_NUMBERS * 2;
+      for (let i = 0; i < dotCount; i++) {
+        const dotAngle = (i * 2 * Math.PI) / dotCount;
+        const x = center + radius * Math.cos(dotAngle);
+        const y = center + radius * Math.sin(dotAngle);
+        ctx.beginPath();
+        ctx.arc(x, y, 6, 0, 2 * Math.PI);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+      }
+    }
+
+    // 5. 팀 보드 구성 요소 동적 렌더링
+    function renderTeamBoards() {
+      const grid = document.getElementById("teams-grid");
+      grid.innerHTML = "";
+
+      for (let i = 0; i < teamCount; i++) {
+        const theme = teamThemes[i];
+        
+        // 이 팀에 배정된 번호 찾기
+        const members = Object.keys(teamAssignments)
+          .filter(num => teamAssignments[num] === i)
+          .sort((a, b) => a - b); // 번호 순 정렬
+
+        const card = document.createElement("div");
+        card.className = "team-card";
+        card.id = `team-card-${i}`;
+        card.style.backgroundColor = theme.color;
+
+        card.innerHTML = `
+          <div class="team-header">
+            <span class="team-icon">${theme.icon}</span>
+            <span class="team-card-title">${theme.name}</span>
+            <span class="team-count" id="team-count-${i}">${members.length}명</span>
+          </div>
+          <div class="team-member-list">
+            ${members.map(m => `<div class="member-chip">${m}</div>`).join('')}
+          </div>
+        `;
+        grid.appendChild(card);
+      }
+    }
+
+    // 팀 개수 변경 함수
+    function changeTeamCount(count) {
+      if (isSpinning) return;
+      if (drawnNumbers.size > 0) {
+        if (!confirm("이미 추첨을 시작했어요! 팀 개수를 바꾸면 지금까지 배정된 팀 정보가 초기화되는데 바꿀까요?")) {
+          return;
+        }
+      }
+      
+      teamCount = count;
+      
+      // 팀 선택 버튼 상태 업데이트
+      const teamBtns = document.querySelectorAll(".team-btn");
+      teamBtns.forEach(btn => {
+        if (parseInt(btn.textContent) === count) {
+          btn.classList.add("active");
+        } else {
+          btn.classList.remove("active");
+        }
+      });
+
+      // 리셋 후 판 렌더링
+      resetAllDataOnly();
+      renderTeamBoards();
+    }
+
+    // 6. 룰렛 돌리기 애니메이션 핵심 로직
+    function spinWheel() {
+      if (isSpinning) return;
+      
+      // 모든 번호가 이미 다 뽑힌 경우
+      if (currentSpinIndex >= TOTAL_NUMBERS) {
+        alert("와아! 21개 번호가 모두 당첨되었어요! 다시하려면 '다시하기' 버튼을 눌러주세요. 🌈");
+        return;
+      }
+
+      initAudio();
+
+      const spinButton = document.getElementById("spin-button");
+      spinButton.disabled = true;
+      isSpinning = true;
+
+      // 이번 회차에 당첨될 번호 가져오기
+      const targetNumber = fullOrder[currentSpinIndex];
+      
+      // 룰렛 캔버스에서의 1-indexed target index (번호판 순서대로 적혀 있음)
+      // 1번의 캔버스 인덱스는 0, 2번은 1, ..., 21번은 20
+      const targetIndex = targetNumber - 1;
+      
+      // 룰렛 조각 1개의 각도 (360도 / 21)
+      const sliceDegree = 360 / TOTAL_NUMBERS;
+      
+      // 12시 방향(270도)에 당첨 번호의 정중앙이 정확히 정렬되도록 타겟 각도 계산
+      // 12시 정각(-90도 또는 270도) 기준 보정 공식: R = 360 - (targetIndex * sliceDegree + sliceDegree / 2)
+      const targetAngle = 360 - (targetIndex * sliceDegree + sliceDegree / 2);
+      
+      // 다이나믹하게 돌리기 위해 8~10바퀴 이상 돌도록 설정
+      const baseSpins = 8 + Math.floor(Math.random() * 3); // 8 ~ 10바퀴 무작위 추가
+      
+      // 각도가 거꾸로 돌지 않고 항상 앞으로만 맹렬히 돌 수 있도록 누적 회전 각도 보정
+      const baseRotation = Math.ceil(currentRotation / 360) * 360;
+      currentRotation = baseRotation + baseSpins * 360 + targetAngle;
+
+      // 캔버스에 회전 각도 적용
+      const rouletteCanvas = document.getElementById("roulette-canvas");
+      rouletteCanvas.style.transform = `rotate(${currentRotation}deg)`;
+
+      // 회전하는 도중 '째깍' 거리는 바늘 틱틱 사운드 효과 주기
+      // CSS 트랜지션이 6초(6000ms)이므로 그 동안 소리를 낸다.
+      const spinDuration = 6000;
+      const startTime = performance.now();
+      
+      // 회전 각도 변화 속도(감속형)에 따라 사운드 틱 간격을 조절
+      let lastAngleMark = 0;
+      
+      function tickEffect(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / spinDuration, 1);
+        
+        // cubic-bezier 감속 공식 근사 적용 (점차 느려지게)
+        // 0.08, 0.8, 0.15, 1 cubic-bezier의 근사치
+        const easeProgress = 1 - Math.pow(1 - progress, 3);
+        const currentSpinAngle = currentRotation * easeProgress;
+        
+        // 룰렛 한 칸(17.14도)씩 넘어갈 때마다 틱 소리와 화살표 팅김 효과 작동
+        const currentSliceMark = Math.floor(currentSpinAngle / sliceDegree);
+        if (currentSliceMark !== lastAngleMark) {
+          playTickSound();
+          wobblePointer();
+          lastAngleMark = currentSliceMark;
+        }
+
+        if (progress < 1) {
+          requestAnimationFrame(tickEffect);
+        }
+      }
+      
+      requestAnimationFrame(tickEffect);
+
+      // 회전 애니메이션이 끝났을 때의 처리 (6초 후)
+      setTimeout(() => {
+        onSpinEnd(targetNumber);
+      }, spinDuration);
+    }
+
+    // 화살표 바늘 튕김(wobble) 애니메이션
+    function wobblePointer() {
+      pointer.classList.remove("wobble");
+      // 리플로우를 일으켜 애니메이션 초기화
+      void pointer.offsetWidth;
+      pointer.classList.add("wobble");
+    }
+
+    // 7. 회전 완료 후 로직
+    function onSpinEnd(winningNumber) {
+      isSpinning = false;
+      document.getElementById("spin-button").disabled = false;
+
+      // 1) 당첨 세트에 번호 추가
+      drawnNumbers.add(winningNumber);
+
+      // 2) 팀 배정 (순서대로 돌아가며 배정)
+      const assignedTeamIndex = currentSpinIndex % teamCount;
+      teamAssignments[winningNumber] = assignedTeamIndex;
+
+      // 3) 룰렛 다시 그리기 (당첨된 번호는 어둡게 채색됨)
+      drawRoulette();
+
+      // 4) 팀 배정 결과판 업데이트
+      renderTeamBoards();
+      
+      // 방금 배정된 팀 카드 반짝이는 효과 주기
+      const winningTeamCard = document.getElementById(`team-card-${assignedTeamIndex}`);
+      if (winningTeamCard) {
+        winningTeamCard.classList.add("highlight");
+      }
+
+      // 5) 오디오 축하 연출
+      playWinSound();
+
+      // 6) 꽃가루 펑펑 쏘기
+      confetti({
+        particleCount: 100,
+        spread: 80,
+        origin: { y: 0.6 },
+        colors: ['#ff4757', '#ff7f50', '#ffd32c', '#2ed573', '#1e90ff', '#a4b0be', '#9b59b6']
+      });
+
+      // 7) 팝업 모달창 띄우기
+      showWinnerModal(winningNumber, assignedTeamIndex);
+
+      // 8) 스핀 인덱스 증가 및 프로그레스바 업데이트
+      currentSpinIndex++;
+      updateProgressBar();
+    }
+
+    // 당첨 모달 창 띄우기
+    function showWinnerModal(number, teamIndex) {
+      const modal = document.getElementById("winner-modal");
+      const numDiv = document.getElementById("winner-number");
+      const teamInfo = document.getElementById("winner-team-info");
+      const emojiDiv = document.getElementById("winner-emoji");
+      const theme = teamThemes[teamIndex];
+
+      const cuteEmojis = ["🦁", "🐰", "🐻", "🐸", "🐼", "🦊", "🐯", "🐶", "🐱", "🐨"];
+      emojiDiv.textContent = cuteEmojis[Math.floor(Math.random() * cuteEmojis.length)];
+
+      numDiv.textContent = `${number}번`;
+      teamInfo.innerHTML = `🌟 <strong>${theme.icon} ${theme.name}</strong>에 쏙 들어갔어요!`;
+
+      modal.classList.add("show");
+    }
+
+    // 모달창 닫기
+    function closeModal() {
+      const modal = document.getElementById("winner-modal");
+      modal.classList.remove("show");
+
+      // 팀 카드 하이라이트 지우기
+      for (let i = 0; i < teamCount; i++) {
+        const card = document.getElementById(`team-card-${i}`);
+        if (card) card.classList.remove("highlight");
+      }
+    }
+
+    // 8. 프로그레스바 및 텍스트 업데이트
+    function updateProgressBar() {
+      const progressText = document.getElementById("progress-text");
+      const progressBarFill = document.getElementById("progress-bar-fill");
+      
+      progressText.textContent = `${drawnNumbers.size} / ${TOTAL_NUMBERS}`;
+      
+      const percentage = (drawnNumbers.size / TOTAL_NUMBERS) * 100;
+      progressBarFill.style.width = `${percentage}%`;
+    }
+
+    // 9. 전체 초기화 (데이터 초기화 및 룰렛 초기화)
+    function resetAllDataOnly() {
+      drawnNumbers.clear();
+      teamAssignments = {};
+      currentSpinIndex = 0;
+      isSpinning = false;
+      currentRotation = 0;
+
+      // 룰렛 회전 각도 강제 초기화
+      const rouletteCanvas = document.getElementById("roulette-canvas");
+      rouletteCanvas.style.transform = `rotate(0deg)`;
+
+      // 당첨 스케줄 재작성
+      generateFullOrder();
+      
+      // UI 업데이트
+      updateProgressBar();
+      drawRoulette();
+    }
+
+    // 전체 리셋 함수 (사용자 버튼 상호작용용)
+    function resetAll() {
+      if (isSpinning) return;
+      if (drawnNumbers.size > 0) {
+        if (!confirm("정말 처음부터 다시 돌릴까요? 뽑았던 번호가 다 지워져요!")) {
+          return;
+        }
+      }
+      resetAllDataOnly();
+      renderTeamBoards();
+    }
+
+    // 페이지 로드 시 초기화 및 룰렛 렌더링
+    window.addEventListener("DOMContentLoaded", () => {
+      generateFullOrder();
+      drawRoulette();
+      renderTeamBoards();
+      updateProgressBar();
+    });
+  </script>
+</body>
+</html>
